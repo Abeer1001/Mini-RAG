@@ -47,6 +47,10 @@ function handle(method, url, body) {
     const prefix = url.searchParams.get("prefix") ?? "";
     return [200, { vectors: [...records.keys()].filter((id) => id.startsWith(prefix)).map((id) => ({ id })) }];
   }
+  if (path === "/vectors/fetch") {
+    const ids = url.searchParams.getAll("ids").filter((id) => records.has(id));
+    return [200, { vectors: Object.fromEntries(ids.map((id) => [id, records.get(id)])) }];
+  }
   if (path === "/vectors/delete") {
     body.ids.forEach((id) => records.delete(id));
     return [200, {}];

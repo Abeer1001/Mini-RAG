@@ -2,9 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MAX_FILE_BYTES, MAX_QUESTION_CHARS } from "../lib/config.ts";
-import type { IngestResult, QueryResult } from "../lib/types.ts";
-
-interface Doc { docId: string; title: string; chunks: number }
+import type { Doc, IngestResult, QueryResult } from "../lib/types.ts";
 
 const STORE = "rag-citations";
 const SAMPLE_TITLE = "Meridian Station Handbook";
@@ -41,6 +39,19 @@ export default function Home() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
+    // A link like /#workspace=<id> opens documents that were loaded elsewhere.
+    const linked = /^#workspace=([0-9a-f-]{36})$/.exec(location.hash)?.[1];
+    if (linked) {
+      setWorkspace(linked);
+      setAddNote({ error: false, text: "Loading the documents from this link…" });
+      call<{ documents: Doc[] }>(`/api/documents?workspace=${linked}`, {})
+        .then((r) => {
+          setDocs(r.documents);
+          setAddNote(r.documents.length ? null : { error: true, text: "This link has no documents." });
+        })
+        .catch((e) => setAddNote({ error: true, text: message(e) }));
+      return;
+    }
     let saved: { workspace?: string; docs?: Doc[] } = {};
     try {
       saved = JSON.parse(localStorage.getItem(STORE) ?? "{}") ?? {};
@@ -172,9 +183,9 @@ export default function Home() {
             <label htmlFor="text">Paste text</label>
             <textarea id="text" rows={8} value={text} disabled={!!file} onChange={(e) => setText(e.target.value)}
               placeholder={file ? "The chosen file will be used" : "Notes, an article, a policy…"} />
-            <label htmlFor="file">Or choose a file (.txt, .md or .pdf, up to 4 MB)</label>
+            <label htmlFor="file">Or choose a file (.txt, .md, .pdf or .docx, up to 4 MB)</label>
             <div className="row">
-              <input id="file" ref={fileInput} type="file" accept=".txt,.md,.markdown,.pdf"
+              <input id="file" ref={fileInput} type="file" accept=".txt,.md,.markdown,.pdf,.docx"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
               {file && <button type="button" className="quiet" onClick={clearFile}>Clear file</button>}
             </div>

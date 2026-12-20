@@ -1,5 +1,15 @@
 import { AppError, checkWorkspace, errorResponse, rateLimit } from "../../../lib/http.ts";
-import { removeDocument } from "../../../lib/rag.ts";
+import { listDocuments, removeDocument } from "../../../lib/rag.ts";
+
+export async function GET(req: Request) {
+  try {
+    rateLimit(req, "list", 20);
+    const workspace = checkWorkspace(new URL(req.url).searchParams.get("workspace"));
+    return Response.json({ documents: await listDocuments(workspace) });
+  } catch (e) {
+    return errorResponse("documents", e);
+  }
+}
 
 export async function DELETE(req: Request) {
   try {

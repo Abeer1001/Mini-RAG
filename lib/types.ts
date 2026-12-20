@@ -23,6 +23,12 @@ export interface QueryResult {
   usage: { embedTokens: number; inputTokens: number; outputTokens: number; costUsd: number; model: string | null };
 }
 
+export interface Doc {
+  docId: string;
+  title: string;
+  chunks: number;
+}
+
 export interface IngestResult {
   docId: string;
   title: string;

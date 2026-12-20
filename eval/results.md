@@ -1,6 +1,6 @@
 # Eval results
 
-Run 2026-12-20T07:27:11.224Z against http://localhost:3187
+Run 2026-12-20T08:07:42.743Z against http://localhost:3000
 
 | Metric | Value |
 |---|---|
@@ -13,9 +13,9 @@ Run 2026-12-20T07:27:11.224Z against http://localhost:3187
 
 | Question | Evidence rank | Correct | Model | Time | Answer |
 |---|---|---|---|---|---|
-| Who has to approve a solo dive, and how deep can it go? | 1 | yes | openai/gpt-oss-120b | 2358 ms | A solo dive must have written approval from the dive officer, and it may not exceed 10 metres depth[1]. |
-| What happens to samples that have no label? | 1 | yes | openai/gpt-oss-120b | 1897 ms | Unlabelled samples are retained for 14 days and then destroyed. [1] |
-| How far from the station can the workboat Skua travel? | 1 | yes | openai/gpt-oss-120b | 2012 ms | Skua may travel up to 12 nautical miles from the station[1] |
-| When does the backup generator switch on? | 1 | yes | openai/gpt-oss-120b | 2536 ms | The diesel backup generator starts automatically when the battery charge drops below 25 percent[1] |
-| How long after a project finishes is its data published? | 1 | yes | openai/gpt-oss-120b | 2130 ms | Data are made public 18 months after a project ends[1] |
-| What is the annual budget of the station? | n/a | yes | openai/gpt-oss-120b | 1847 ms | I couldn't find an answer to that in your documents. |
+| Who has to approve a solo dive, and how deep can it go? | 1 | yes | openai/gpt-oss-120b | 2198 ms | A solo dive requires written approval from the dive officer and may not exceed a depth of 10 metres [1] |
+| What happens to samples that have no label? | 1 | yes | openai/gpt-oss-120b | 1907 ms | Unlabelled samples are kept for 14 days and then destroyed[1] |
+| How far from the station can the workboat Skua travel? | 1 | yes | openai/gpt-oss-120b | 1801 ms | Skua may travel up to 12 nautical miles from the station [1] |
+| When does the backup generator switch on? | 1 | yes | openai/gpt-oss-120b | 1909 ms | The diesel generator starts automatically when the battery charge falls below 25 percent[1] |
+| How long after a project finishes is its data published? | 1 | yes | openai/gpt-oss-120b | 1994 ms | Data are made public 18 months after a project ends[1] |
+| What is the annual budget of the station? | n/a | yes | openai/gpt-oss-120b | 2048 ms | I couldn't find an answer to that in your documents. |

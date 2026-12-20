@@ -6,7 +6,7 @@ import { AppError, ProviderError, log } from "./http.ts";
 import { generateAnswer } from "./llm.ts";
 import { mmr } from "./mmr.ts";
 import * as db from "./pinecone.ts";
-import type { IngestResult, QueryResult, Source } from "./types.ts";
+import type { Doc, IngestResult, QueryResult, Source } from "./types.ts";
 
 const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 const NO_ANSWER = "I couldn't find an answer to that in your documents.";
@@ -73,6 +73,12 @@ export async function ingest(
     ms,
     usage: { embedTokens: tokens, costUsd: (tokens / 1e6) * C.PRICE_EMBED_PER_M },
   };
+}
+
+export async function listDocuments(workspace: string): Promise<Doc[]> {
+  const first = (await db.listIds(`${workspace}#`)).filter((id) => id.endsWith("#0"));
+  const docs = (await db.fetchMetadata(first)).map((m) => ({ docId: m.doc_id, title: m.title, chunks: m.total_chunks }));
+  return docs.sort((a, b) => a.title.localeCompare(b.title));
 }
 
 export async function removeDocument(workspace: string, docId: string) {

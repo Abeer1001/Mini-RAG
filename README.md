@@ -1,6 +1,6 @@
 # Ask your documents
 
-A small RAG app (Track B). Paste text or upload a file, ask a question, and get an answer with numbered citations that link to the passages it came from.
+A small RAG app (Track B). Paste text or upload a file (.txt, .md, .pdf or .docx), ask a question, and get an answer with numbered citations that link to the passages it came from.
 
 - **Live URL:** _to add after deployment_
 - **Resume:** _to add_
@@ -52,6 +52,7 @@ The Pinecone index is created the first time a document is added.
 |---|---|
 | `npm test` | Unit tests for chunking, MMR and citations |
 | `npm run eval` | Runs the gold set against `BASE_URL` (default `http://localhost:3000`) |
+| `npm run load -- data` | Adds every file in a folder to the app at `BASE_URL` and prints a link that opens them |
 | `npm run mock` | Local stand-in for both providers, for testing without keys (see `.env.example`) |
 
 To deploy, import the repo in Vercel, add `PINECONE_API_KEY` and `GROQ_API_KEY` as environment variables, and deploy. `/api/health` shows whether both keys are set.
@@ -145,7 +146,7 @@ This is a smoke test. The sample makes only 8 chunks, so vector search returns a
 - Pinecone's free plan allows 500 reranks a month. After that the app keeps answering in vector-search order and says so.
 - Groq's free limits are low (its docs list 8,000 tokens a minute and 100 requests a day for each model). Long documents can use most of a minute's allowance in one question, so the app switches to the second model when the first is limited.
 - Vercel limits request bodies to 4.5 MB, so files are capped at 4 MB and text at 200,000 characters.
-- Scanned PDFs are not supported, because there is no OCR.
+- Scanned PDFs and images are not supported, because there is no OCR. Text inside pictures in a PDF or Word file is also skipped.
 
 **Trade-offs**
 
@@ -164,4 +165,4 @@ This is a smoke test. The sample makes only 8 chunks, so vector search returns a
 
 ## Credits
 
-Built with Next.js, React, [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) and [unpdf](https://github.com/unjs/unpdf). No starter template was used. The code was written with help from Claude Code.
+Built with Next.js, React, [gpt-tokenizer](https://github.com/niieani/gpt-tokenizer), [unpdf](https://github.com/unjs/unpdf) and [mammoth](https://github.com/mwilliamson/mammoth.js). No starter template was used. The code was written with help from Claude Code.

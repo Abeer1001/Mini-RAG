@@ -19,7 +19,18 @@ async function readFile(file: File): Promise<string> {
     if (!text.trim()) throw new AppError(422, "That PDF has no selectable text. Scanned pages are not supported.");
     return text;
   }
-  if (!/\.(txt|md|markdown)$/i.test(file.name)) throw new AppError(415, "Use a .txt, .md or .pdf file.");
+  if (/\.docx$/i.test(file.name)) {
+    const { default: mammoth } = await import("mammoth");
+    let text: string;
+    try {
+      text = (await mammoth.extractRawText({ buffer: Buffer.from(bytes) })).value;
+    } catch {
+      throw new AppError(422, "That Word file could not be read. It may be damaged or password protected.");
+    }
+    if (!text.trim()) throw new AppError(422, "That Word file has no text in it.");
+    return text;
+  }
+  if (!/\.(txt|md|markdown)$/i.test(file.name)) throw new AppError(415, "Use a .txt, .md, .pdf or .docx file.");
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
   } catch {

@@ -135,6 +135,22 @@ export async function listIds(prefix: string): Promise<string[]> {
   return ids;
 }
 
+export async function fetchMetadata(ids: string[]): Promise<ChunkMeta[]> {
+  const host = await indexHost();
+  const found: ChunkMeta[] = [];
+  for (let i = 0; i < ids.length; i += 50) {
+    const params = new URLSearchParams({ namespace: NAMESPACE });
+    for (const id of ids.slice(i, i + 50)) params.append("ids", id);
+    const res = await callJson<{ vectors?: Record<string, { metadata: ChunkMeta }> }>(
+      "Pinecone",
+      `${host}/vectors/fetch?${params}`,
+      { headers: headers() },
+    );
+    found.push(...Object.values(res.vectors ?? {}).map((v) => v.metadata));
+  }
+  return found;
+}
+
 export async function deleteIds(ids: string[]) {
   const host = await indexHost();
   for (let i = 0; i < ids.length; i += 1000) {
