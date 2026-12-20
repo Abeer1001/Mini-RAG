@@ -2,8 +2,8 @@
 
 A small RAG app (Track B). Paste text or upload a file (.txt, .md, .pdf or .docx), ask a question, and get an answer with numbered citations that link to the passages it came from.
 
-- **Live URL:** _to add after deployment_
-- **Resume:** _to add_
+- **Live URL:** https://mini-rag-2ytk.vercel.app
+- **Resume:** https://drive.google.com/file/d/1iYqaXaP2_gYCT7ZBR91e11soJX2QlnNG/view
 
 ## Architecture
 
