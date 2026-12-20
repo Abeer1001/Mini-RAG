@@ -29,6 +29,12 @@ export interface Doc {
   chunks: number;
 }
 
+export interface Library {
+  documents: Doc[];
+  unavailable: boolean;
+  folder: { busy: boolean; skipped: { name: string; reason: string }[] } | null;
+}
+
 export interface IngestResult {
   docId: string;
   title: string;

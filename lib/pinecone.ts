@@ -151,6 +151,11 @@ export async function fetchMetadata(ids: string[]): Promise<ChunkMeta[]> {
   return found;
 }
 
+/** Metadata of the first chunk of every document in a workspace. */
+export async function firstChunks(workspace: string): Promise<ChunkMeta[]> {
+  return fetchMetadata((await listIds(`${workspace}#`)).filter((id) => id.endsWith("#0")));
+}
+
 export async function deleteIds(ids: string[]) {
   const host = await indexHost();
   for (let i = 0; i < ids.length; i += 1000) {

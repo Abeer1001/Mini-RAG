@@ -57,6 +57,12 @@ The Pinecone index is created the first time a document is added.
 
 To deploy, import the repo in Vercel, add `PINECONE_API_KEY` and `GROQ_API_KEY` as environment variables, and deploy. `/api/health` shows whether both keys are set.
 
+### Built-in library
+
+Visitors can ask questions without uploading anything. Load a folder with `npm run load -- data`, then set `DEFAULT_WORKSPACE` to the ID it prints. Every question searches that library together with the visitor's own documents. The ID stays on the server, but the answers and sources show the text, so only load documents that every visitor may read.
+
+On your own computer, also set `DATA_DIR=data` to keep the library in step with that folder. While the app runs, files you add or change are loaded and files you remove are deleted, and changes made while it was off are picked up at the next start. When two files have nearly the same text (80% or more of their five-word phrases in common), only the newest is kept. The page lists every file that was left out and why. An empty folder changes nothing, so the library cannot be wiped by accident. Documents loaded into that workspace in any other way are removed, because the folder decides what is in it.
+
 ## Index configuration
 
 | Setting | Value |
@@ -74,7 +80,7 @@ To deploy, import the repo in Vercel, add `PINECONE_API_KEY` and `GROQ_API_KEY` 
 
 | Field | Meaning |
 |---|---|
-| `workspace` | Random ID kept in the browser. Every search filters on it |
+| `workspace` | Random ID kept in the browser. Every search filters on it, plus the built-in library if one is set |
 | `doc_id` | Hash of the title |
 | `content_hash` | Hash of the full text |
 | `source` | File name, or `pasted text` |

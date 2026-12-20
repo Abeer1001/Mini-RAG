@@ -1,5 +1,5 @@
 import { MAX_QUESTION_CHARS } from "../../../lib/config.ts";
-import { AppError, checkWorkspace, errorResponse, rateLimit } from "../../../lib/http.ts";
+import { AppError, checkWorkspace, errorResponse, libraryWorkspace, rateLimit } from "../../../lib/http.ts";
 import { answerQuestion } from "../../../lib/rag.ts";
 
 export const maxDuration = 60;
@@ -14,7 +14,9 @@ export async function POST(req: Request) {
     if (question.length > MAX_QUESTION_CHARS) {
       throw new AppError(400, `Keep the question under ${MAX_QUESTION_CHARS} characters.`);
     }
-    return Response.json(await answerQuestion(workspace, question));
+    // The eval sends library: false so that only its own document is searched.
+    const library = body.library === false ? null : libraryWorkspace();
+    return Response.json(await answerQuestion(library && library !== workspace ? [workspace, library] : [workspace], question));
   } catch (e) {
     return errorResponse("query", e);
   }

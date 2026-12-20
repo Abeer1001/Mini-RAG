@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { chunkText } from "../lib/chunk.ts";
 import { cleanCitations } from "../lib/citations.ts";
+import { pickNewest } from "../lib/folder-sync.ts";
 import { mmr } from "../lib/mmr.ts";
 
 const sentences = (n: number) =>
@@ -71,4 +72,17 @@ test("MMR picks the best match first, then avoids its duplicate", () => {
 test("citations are normalised and invalid ones removed", () => {
   assert.deepEqual(cleanCitations("A [1, 3]. B 【2†L1】. C [9].", 4), { answer: "A [1][3]. B [2]. C.", cited: [1, 2, 3] });
   assert.deepEqual(cleanCitations("No source.", 4), { answer: "No source.", cited: [] });
+});
+
+test("folder: near-identical files keep only the newest", () => {
+  const report = Array.from({ length: 300 }, (_, i) => `word${i}`).join(" ");
+  const { keep, skipped } = pickNewest([
+    { name: "old.docx", modified: 1, text: report },
+    { name: "new.pdf", modified: 2, text: `Page 1 ${report} the end` },
+    { name: "other.txt", modified: 1, text: "Something else entirely, with its own words." },
+    { name: "short.txt", modified: 1, text: "Hi" },
+    { name: "short2.txt", modified: 1, text: "Yo" },
+  ]);
+  assert.deepEqual(keep.map((f) => f.name).sort(), ["new.pdf", "other.txt", "short.txt", "short2.txt"]);
+  assert.deepEqual(skipped.map((s) => s.name), ["old.docx"]);
 });

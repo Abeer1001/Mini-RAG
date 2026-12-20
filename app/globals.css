@@ -27,11 +27,14 @@ h1 { font-size: 1.75rem; line-height: 1.2; margin: 0; }
 h2 { font-size: 1.125rem; margin: 0 0 12px; }
 h3 { font-size: 1rem; margin: 28px 0 8px; }
 
-.columns { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 40px; align-items: start; }
+.columns { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: start; }
 .docs { background: var(--panel); border-radius: 8px; padding: 20px; }
 
 label { display: block; font-size: 0.875rem; font-weight: 600; margin: 14px 0 4px; }
 .docs form > label:first-child { margin-top: 0; }
+.docs h3 { margin: 20px 0 8px; font-size: 0.9375rem; }
+.docs h3 + .doclist { margin-top: 0; }
+.docs h2 + h3 { margin-top: 0; }
 
 input[type="text"], textarea {
   width: 100%;
@@ -72,6 +75,9 @@ button.quiet:hover:not(:disabled) { text-decoration: underline; }
 .doclist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .doclist span { min-width: 0; overflow-wrap: anywhere; }
 .doclist strong { font-size: 0.9375rem; }
+details { font-size: 0.8125rem; color: var(--muted); margin: 12px 0; overflow-wrap: anywhere; }
+summary { cursor: pointer; }
+details ul { margin: 8px 0; padding-left: 18px; }
 small { display: block; font-size: 0.8125rem; color: var(--muted); }
 
 .askbox { display: flex; gap: 8px; }

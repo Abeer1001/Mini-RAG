@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { MAX_FILE_BYTES, MAX_QUESTION_CHARS } from "../lib/config.ts";
-import type { Doc, IngestResult, QueryResult } from "../lib/types.ts";
+import type { Doc, IngestResult, Library, QueryResult } from "../lib/types.ts";
 
 const STORE = "rag-citations";
 const SAMPLE_TITLE = "Meridian Station Handbook";
@@ -26,6 +26,7 @@ const message = (e: unknown) => (e instanceof Error ? e.message : "Something wen
 export default function Home() {
   const [workspace, setWorkspace] = useState("");
   const [docs, setDocs] = useState<Doc[]>([]);
+  const [library, setLibrary] = useState<Library | null>(null);
   const [text, setText] = useState("");
   const [title, setTitle] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -60,6 +61,30 @@ export default function Home() {
     }
     setWorkspace(saved.workspace ?? crypto.randomUUID());
     setDocs(Array.isArray(saved.docs) ? saved.docs : []);
+  }, []);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    let stopped = false;
+    const load = async () => {
+      let folder: Library["folder"] = null;
+      if (!document.hidden) {
+        try {
+          const latest = await call<Library>("/api/library", {});
+          folder = latest.folder;
+          if (!stopped) setLibrary(latest);
+        } catch {
+          if (!stopped) setLibrary((l) => l ?? { documents: [], unavailable: true, folder: null });
+        }
+      }
+      // Only a watched folder changes by itself, so only then check again.
+      if (!stopped && (folder || document.hidden)) timer = setTimeout(load, folder?.busy ? 4_000 : 10_000);
+    };
+    load();
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -169,58 +194,17 @@ export default function Home() {
     el?.focus({ preventScroll: true });
   }
 
+  const included = (library?.documents ?? []).filter((l) => !docs.some((d) => d.docId === l.docId));
+  const ready = docs.length + included.length > 0;
+
   return (
     <main>
       <header>
         <h1>Ask your documents</h1>
-        <p>Add text, ask a question, and check the answer against the passages it came from.</p>
+        <p>Ask a question and check the answer against the passages it came from.</p>
       </header>
 
       <div className="columns">
-        <section aria-labelledby="docs-heading" className="docs">
-          <h2 id="docs-heading">Documents</h2>
-          <form onSubmit={add}>
-            <label htmlFor="text">Paste text</label>
-            <textarea id="text" rows={8} value={text} disabled={!!file} onChange={(e) => setText(e.target.value)}
-              placeholder={file ? "The chosen file will be used" : "Notes, an article, a policy…"} />
-            <label htmlFor="file">Or choose a file (.txt, .md, .pdf or .docx, up to 4 MB)</label>
-            <div className="row">
-              <input id="file" ref={fileInput} type="file" accept=".txt,.md,.markdown,.pdf,.docx"
-                onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
-              {file && <button type="button" className="quiet" onClick={clearFile}>Clear file</button>}
-            </div>
-            <label htmlFor="title">Title (optional)</label>
-            <input id="title" type="text" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
-            <p className="hint">Adding a document with the same title replaces the old one.</p>
-            <div className="row">
-              <button type="submit" disabled={!workspace || adding || (!file && !text.trim())}>
-                {adding ? "Adding…" : "Add document"}
-              </button>
-              <button type="button" className="quiet" disabled={!workspace || adding} onClick={addSample}>
-                Use the sample
-              </button>
-            </div>
-          </form>
-          <p role="status" className={addNote?.error ? "note error" : "note"}>{addNote?.text}</p>
-
-          {docs.length > 0 && (
-            <ul className="doclist">
-              {docs.map((d) => (
-                <li key={d.docId}>
-                  <span>
-                    <strong>{d.title}</strong>
-                    <small>{d.chunks} {d.chunks === 1 ? "chunk" : "chunks"}</small>
-                  </span>
-                  <button type="button" className="quiet" aria-label={`Remove ${d.title}`} onClick={() => remove(d)}>
-                    Remove
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <p className="hint">This is a public demo with no accounts. Don&apos;t add anything private.</p>
-        </section>
-
         <section aria-labelledby="ask-heading" className="ask">
           <h2 id="ask-heading">Question</h2>
           <form onSubmit={ask} className="askbox">
@@ -234,7 +218,9 @@ export default function Home() {
             {askError && <p className="note error">{askError}</p>}
             {!asking && !askError && !result && (
               <p className="empty">
-                {docs.length ? "Ask something your documents can answer." : "Add a document first, or use the sample to try it out."}
+                {!library ? "Loading documents…"
+                  : ready ? `Type a question. It searches ${docs.length + included.length === 1 ? "the document" : `all ${docs.length + included.length} documents`} listed on this page.`
+                  : "Add a document first, or use the sample to try it out."}
               </p>
             )}
             {result && (
@@ -282,6 +268,76 @@ export default function Home() {
               </ol>
             </>
           )}
+        </section>
+
+        <section aria-labelledby="docs-heading" className="docs">
+          <h2 id="docs-heading">Documents</h2>
+          {included.length > 0 && (
+            <>
+              <h3>Included</h3>
+              <ul className="doclist">
+                {included.map((d) => (
+                  <li key={d.docId}>
+                    <span>
+                      <strong>{d.title}</strong>
+                      <small>{d.chunks} {d.chunks === 1 ? "chunk" : "chunks"}</small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {library?.folder?.busy && <p className="note" role="status">Updating from the data folder…</p>}
+          {!!library?.folder?.skipped.length && (
+            <details>
+              <summary>{library.folder.skipped.length} {library.folder.skipped.length === 1 ? "file" : "files"} in the folder not included</summary>
+              <ul>
+                {library.folder.skipped.map((s) => <li key={s.name}><strong>{s.name}</strong> {s.reason}</li>)}
+              </ul>
+            </details>
+          )}
+          {library?.unavailable && <p className="note error">The included documents could not be listed. Reload to try again.</p>}
+          {included.length > 0 && <h3>Add your own (optional)</h3>}
+          <form onSubmit={add}>
+            <label htmlFor="text">Paste text</label>
+            <textarea id="text" rows={8} value={text} disabled={!!file} onChange={(e) => setText(e.target.value)}
+              placeholder={file ? "The chosen file will be used" : "Notes, an article, a policy…"} />
+            <label htmlFor="file">Or choose a file (.txt, .md, .pdf or .docx, up to 4 MB)</label>
+            <div className="row">
+              <input id="file" ref={fileInput} type="file" accept=".txt,.md,.markdown,.pdf,.docx"
+                onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+              {file && <button type="button" className="quiet" onClick={clearFile}>Clear file</button>}
+            </div>
+            <label htmlFor="title">Title (optional)</label>
+            <input id="title" type="text" maxLength={120} value={title} onChange={(e) => setTitle(e.target.value)} />
+            <p className="hint">Adding a document with the same title replaces the old one.</p>
+            <div className="row">
+              <button type="submit" disabled={!workspace || adding || (!file && !text.trim())}>
+                {adding ? "Adding…" : "Add document"}
+              </button>
+              <button type="button" className="quiet" disabled={!workspace || adding} onClick={addSample}>
+                Use the sample
+              </button>
+            </div>
+          </form>
+          <p role="status" className={addNote?.error ? "note error" : "note"}>{addNote?.text}</p>
+
+          {docs.length > 0 && (
+            <ul className="doclist">
+              {docs.map((d) => (
+                <li key={d.docId}>
+                  <span>
+                    <strong>{d.title}</strong>
+                    <small>{d.chunks} {d.chunks === 1 ? "chunk" : "chunks"}</small>
+                  </span>
+                  <button type="button" className="quiet" aria-label={`Remove ${d.title}`} onClick={() => remove(d)}>
+                    Remove
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="hint">This is a public demo with no accounts. Don&apos;t add anything private.</p>
         </section>
       </div>
     </main>

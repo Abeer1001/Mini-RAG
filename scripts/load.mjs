@@ -57,5 +57,8 @@ for (const path of paths) {
 }
 
 console.log(`\nAdded ${added}, failed ${failed}.`);
-if (added) console.log(`Open ${base}/#workspace=${workspace}`);
+if (added) {
+  console.log(`Open ${base}/#workspace=${workspace}`);
+  console.log(`To search these files for every visitor, set DEFAULT_WORKSPACE=${workspace} on the server.`);
+}
 if (failed) process.exitCode = 1;

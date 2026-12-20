@@ -34,7 +34,7 @@ if (!doc.searchable) await sleep(10_000);
 const rows = [];
 try {
   for (const g of gold) {
-    const r = await request("/api/query", json("POST", { workspace, question: g.question }));
+    const r = await request("/api/query", json("POST", { workspace, question: g.question, library: false }));
     const rank = g.evidence ? r.sources.findIndex((s) => s.text.includes(g.evidence)) + 1 : 0;
     const row = {
       question: g.question,

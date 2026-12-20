@@ -57,7 +57,7 @@ function handle(method, url, body) {
   }
   if (path === "/query") {
     const matches = [...records.values()]
-      .filter((r) => Object.entries(body.filter).every(([k, v]) => r.metadata[k] === v))
+      .filter((r) => Object.entries(body.filter).every(([k, v]) => (v.$in ?? [v]).includes(r.metadata[k])))
       .map((r) => ({ ...r, score: dot(r.values, body.vector) }))
       .sort((a, b) => b.score - a.score)
       .slice(0, body.topK);

@@ -72,6 +72,14 @@ export function checkWorkspace(value: unknown): string {
   return value;
 }
 
+/** The built-in library that every question also searches, if one is set. */
+export function libraryWorkspace(): string | null {
+  const id = process.env.DEFAULT_WORKSPACE?.trim();
+  if (!id) return null;
+  if (!WORKSPACE.test(id)) throw new AppError(503, "DEFAULT_WORKSPACE on the server is not a valid workspace id.");
+  return id;
+}
+
 // Best effort: the counters live in one server instance and reset with it.
 const hits = new Map<string, number[]>();
 export function rateLimit(req: Request, route: string, perMinute: number) {

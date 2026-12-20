@@ -9,6 +9,9 @@ import * as db from "./pinecone.ts";
 import type { Doc, IngestResult, QueryResult, Source } from "./types.ts";
 
 const hash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
+export const normalizeText = (s: string) => s.replace(/\r\n?/g, "\n").replaceAll("\u0000", "");
+export const textHash = (text: string) => hash(normalizeText(text));
+export const docIdFor = (title: string) => hash(title);
 const NO_ANSWER = "I couldn't find an answer to that in your documents.";
 
 export async function ingest(
@@ -16,14 +19,14 @@ export async function ingest(
   input: { text: string; title: string; source: string },
 ): Promise<IngestResult> {
   const started = performance.now();
-  const text = input.text.replace(/\r\n?/g, "\n").replaceAll("\u0000", "");
+  const text = normalizeText(input.text);
   const chunks = chunkText(text);
   if (!chunks.length) throw new AppError(400, "There is no text to add.");
 
   const contentHash = hash(text);
   // The title identifies a document: adding the same title again replaces it.
   const title = input.title || `Pasted text ${contentHash.slice(0, 6)}`;
-  const docId = hash(title);
+  const docId = docIdFor(title);
   const prefix = `${workspace}#${docId}#`;
 
   const { vectors, tokens } = await db.embed(
@@ -76,8 +79,7 @@ export async function ingest(
 }
 
 export async function listDocuments(workspace: string): Promise<Doc[]> {
-  const first = (await db.listIds(`${workspace}#`)).filter((id) => id.endsWith("#0"));
-  const docs = (await db.fetchMetadata(first)).map((m) => ({ docId: m.doc_id, title: m.title, chunks: m.total_chunks }));
+  const docs = (await db.firstChunks(workspace)).map((m) => ({ docId: m.doc_id, title: m.title, chunks: m.total_chunks }));
   return docs.sort((a, b) => a.title.localeCompare(b.title));
 }
 
@@ -87,7 +89,7 @@ export async function removeDocument(workspace: string, docId: string) {
   log("delete", { chunks: ids.length });
 }
 
-export async function answerQuestion(workspace: string, question: string): Promise<QueryResult> {
+export async function answerQuestion(workspaces: string[], question: string): Promise<QueryResult> {
   const started = performance.now();
   const timings = { embed: 0, retrieve: 0, rerank: 0, llm: 0, total: 0 };
   const timed = async <T>(step: keyof typeof timings, run: () => Promise<T>) => {
@@ -114,7 +116,8 @@ export async function answerQuestion(workspace: string, question: string): Promi
   const embedded = await timed("embed", () => db.embed([question], "query"));
   usage.embedTokens = embedded.tokens;
 
-  const candidates = await timed("retrieve", () => db.query(embedded.vectors[0], C.TOP_K, { workspace }));
+  const candidates = await timed("retrieve", () => 
+    db.query(embedded.vectors[0], C.TOP_K, { workspace: { $in: workspaces } }));
   counts.retrieved = candidates.length;
   if (!candidates.length) return finish("There is nothing to search yet. Add a document first.", false, [], []);
 
