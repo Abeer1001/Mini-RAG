@@ -1,0 +1,38 @@
+[
+  {
+    "question": "Who has to approve a solo dive, and how deep can it go?",
+    "answer": "The dive officer, in writing; no deeper than 10 metres.",
+    "evidence": "Solo dives are allowed only with written approval from the dive officer",
+    "mustInclude": ["dive officer", "\\b10\\b"]
+  },
+  {
+    "question": "What happens to samples that have no label?",
+    "answer": "They are kept for 14 days and then destroyed.",
+    "evidence": "Unlabelled samples are kept for 14 days and then destroyed",
+    "mustInclude": ["\\b(14|fourteen)\\b", "destroy"]
+  },
+  {
+    "question": "How far from the station can the workboat Skua travel?",
+    "answer": "Up to 12 nautical miles.",
+    "evidence": "may travel up to 12 nautical miles",
+    "mustInclude": ["\\b(12|twelve)\\b"]
+  },
+  {
+    "question": "When does the backup generator switch on?",
+    "answer": "Automatically, when the battery charge falls below 25 percent.",
+    "evidence": "starts automatically when the battery charge falls below 25 percent",
+    "mustInclude": ["\\b25\\b"]
+  },
+  {
+    "question": "How long after a project finishes is its data published?",
+    "answer": "18 months, unless the director agrees to a longer delay.",
+    "evidence": "made public 18 months after a project ends",
+    "mustInclude": ["\\b(18|eighteen)\\b"]
+  },
+  {
+    "question": "What is the annual budget of the station?",
+    "answer": null,
+    "evidence": null,
+    "mustInclude": []
+  }
+]
